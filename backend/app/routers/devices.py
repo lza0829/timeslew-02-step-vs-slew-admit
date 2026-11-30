@@ -9,6 +9,7 @@ router = APIRouter(tags=["设备钟册"])
 
 class DevicePatch(BaseModel):
     local_ms: int | None = None
+    ref_ms: int | None = None
     drift_ppm: int | None = None
     note: str | None = None
 
@@ -36,11 +37,12 @@ def patch_device(device_id: int, body: DevicePatch):
         if not row:
             raise HTTPException(404, "设备不存在")
         local_ms = body.local_ms if body.local_ms is not None else row["local_ms"]
+        ref_ms = body.ref_ms if body.ref_ms is not None else row["ref_ms"]
         drift_ppm = body.drift_ppm if body.drift_ppm is not None else row["drift_ppm"]
         note = body.note if body.note is not None else row["note"]
         conn.execute(
-            "UPDATE devices SET local_ms=?, drift_ppm=?, note=? WHERE id=?",
-            (local_ms, drift_ppm, note, device_id),
+            "UPDATE devices SET local_ms=?, ref_ms=?, drift_ppm=?, note=? WHERE id=?",
+            (local_ms, ref_ms, drift_ppm, note, device_id),
         )
         return row_to_dict(conn.execute("SELECT * FROM devices WHERE id=?", (device_id,)).fetchone())
 

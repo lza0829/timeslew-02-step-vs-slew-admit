@@ -15,12 +15,12 @@ def seed_if_empty() -> None:
             return
         base = 1_700_000_000_000
         conn.execute(
-            "INSERT INTO devices(name, local_ms, drift_ppm, sync_state, note) VALUES (?,?,?,?,?)",
-            ("边缘门禁-A", base - 3200, 180, "空闲", "本地钟慢约 3.2 秒"),
+            "INSERT INTO devices(name, local_ms, ref_ms, drift_ppm, sync_state, note) VALUES (?,?,?,?,?,?)",
+            ("边缘门禁-A", base - 3200, base, 180, "空闲", "本地钟慢约 3.2 秒"),
         )
         conn.execute(
-            "INSERT INTO devices(name, local_ms, drift_ppm, sync_state, note) VALUES (?,?,?,?,?)",
-            ("仓温探针-B", base + 900, -60, "空闲", "本地钟快约 0.9 秒"),
+            "INSERT INTO devices(name, local_ms, ref_ms, drift_ppm, sync_state, note) VALUES (?,?,?,?,?,?)",
+            ("仓温探针-B", base + 900, base, -60, "空闲", "本地钟快约 0.9 秒"),
         )
         conn.execute(
             "INSERT INTO sources(name, reachable, offset_ms, weight) VALUES (?,?,?,?)",
@@ -31,8 +31,8 @@ def seed_if_empty() -> None:
             ("备路卫星源", 1, 40, 3),
         )
         conn.execute(
-            "INSERT INTO clock_rules(id, default_mode, step_threshold_ms, slew_rate_ppm, stamp_follow) VALUES (1,?,?,?,?)",
-            ("缓变", 5000, 200, "跟新钟"),
+            "INSERT INTO clock_rules(id, default_mode, step_threshold_ms, slew_rate_ppm, stamp_follow, over_threshold_policy) VALUES (1,?,?,?,?,?)",
+            ("缓变", 5000, 200, "跟新钟", "强制步进"),
         )
         conn.execute(
             "INSERT INTO align_bucket(kind, ref_id, projection, at) VALUES (?,?,?,?)",

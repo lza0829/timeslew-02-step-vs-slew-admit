@@ -7,6 +7,18 @@ function stateBadge(state) {
   return "badge";
 }
 
+function modeBadge(mode) {
+  if (mode === "步进") return "badge step";
+  if (mode === "缓变") return "badge slew";
+  return "badge";
+}
+
+function trackBadge(track) {
+  if (track === "拨表") return "badge step";
+  if (track === "拧表") return "badge slew";
+  return "badge";
+}
+
 export default function Align() {
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
@@ -43,6 +55,8 @@ export default function Align() {
   const tickets = data.校时单 || [];
   const stamps = data.写戳 || [];
   const drifts = data.漂移 || [];
+  const gapMatrix = data.缺口对照 || [];
+  const rules = data.钟规 || null;
 
   return (
     <div>
@@ -72,6 +86,53 @@ export default function Align() {
       </div>
 
       <div className="grid">
+        <div className="card">
+          <h2>缺口对照钟规阈值</h2>
+          {rules && (
+            <div className="row" style={{ marginTop: 0, marginBottom: "0.5rem" }}>
+              <span className="badge">阈值 {rules.step_threshold_ms} ms</span>
+              <span className="badge">超阈口径 {rules.over_threshold_policy}</span>
+            </div>
+          )}
+          {gapMatrix.length === 0 ? (
+            <div className="empty">暂无可达源钟</div>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>设备 × 源</th>
+                  <th>缺口</th>
+                  <th>超阈</th>
+                  <th>强制步进口径</th>
+                  <th>仍缓变口径</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gapMatrix.map((g) => (
+                  <tr key={`${g.设备}-${g.源钟}`}>
+                    <td>
+                      <div>{g.设备名}</div>
+                      <div className="muted" style={{ fontSize: "0.72rem" }}>× {g.源钟名}</div>
+                    </td>
+                    <td className="mono">{g.缺口ms} ms</td>
+                    <td>
+                      <span className={g.超阈 ? "badge warn" : "badge ok"}>{g.超阈 ? "超阈" : "未超阈"}</span>
+                    </td>
+                    <td>
+                      <span className={modeBadge(g.强制步进口径落库)}>{g.强制步进口径落库}</span>{" "}
+                      <span className={trackBadge(g.强制步进口径可走轨)}>{g.强制步进口径可走轨}</span>
+                    </td>
+                    <td>
+                      <span className={modeBadge(g.仍缓变口径落库)}>{g.仍缓变口径落库}</span>{" "}
+                      <span className={trackBadge(g.仍缓变口径可走轨)}>{g.仍缓变口径可走轨}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
         <div className="card">
           <h2>设备投影</h2>
           {devices.length === 0 ? (
@@ -148,7 +209,9 @@ export default function Align() {
               <thead>
                 <tr>
                   <th>单号</th>
-                  <th>模式</th>
+                  <th>请求→落库</th>
+                  <th>缺口/阈值</th>
+                  <th>可走轨</th>
                   <th>目标</th>
                   <th>状态</th>
                 </tr>
@@ -157,7 +220,18 @@ export default function Align() {
                 {tickets.slice(0, 8).map((t) => (
                   <tr key={t.id}>
                     <td className="mono">#{t.id} · 设备{t.device_id}</td>
-                    <td>{t.mode}</td>
+                    <td>
+                      <span className="muted">{t["请求模式"]}</span> →{" "}
+                      <span className={modeBadge(t["落库模式"])}>{t["落库模式"]}</span>
+                    </td>
+                    <td className="mono">
+                      {t["缺口ms"] ?? "—"} / {t["阈值ms"] ?? "—"}
+                      {t["超阈"] ? <span className="badge warn" style={{ marginLeft: "0.3rem" }}>超阈</span> : null}
+                    </td>
+                    <td>
+                      <span className={trackBadge(t["可走轨"])}>{t["可走轨"] || "—"}</span>
+                      {t["口径一致"] === false && <span className="badge warn" style={{ marginLeft: "0.3rem" }}>错账</span>}
+                    </td>
                     <td className="mono">{t.target_ms}</td>
                     <td>
                       <span className={t.status === "在途" ? "badge busy" : t.status === "已收口" ? "badge ok" : "badge"}>

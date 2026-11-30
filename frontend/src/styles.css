@@ -202,3 +202,28 @@ select, input {
 @media (max-width: 720px) {
   .stat-row { grid-template-columns: 1fr; }
 }
+
+/* 超阈落模分叉：模式与可走轨成对着色，步进=铜、缓变=林绿，一眼看出是否同跳。 */
+.badge.step { color: var(--copper-deep); border-color: #d8a98c; background: #fbf0e7; }
+.badge.slew { color: var(--forest); border-color: #9bb5a6; background: #eef5f0; }
+.preflight {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px dashed var(--line);
+  border-radius: 3px;
+  background: rgba(182, 90, 42, 0.04);
+}
+.receipt {
+  border-left: 3px solid var(--copper);
+}
+.refusal {
+  margin-top: 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #d9a39a;
+  background: #f8ebe8;
+  color: var(--warn);
+  border-radius: 3px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+tr.row-bad td { background: #f8ebe8; }

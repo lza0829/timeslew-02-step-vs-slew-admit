@@ -33,6 +33,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
           id INTEGER PRIMARY KEY,
           name TEXT NOT NULL,
           local_ms INTEGER NOT NULL,
+          ref_ms INTEGER,
           drift_ppm INTEGER NOT NULL DEFAULT 0,
           sync_state TEXT NOT NULL DEFAULT '空闲',
           note TEXT
@@ -55,6 +56,13 @@ def init_schema(conn: sqlite3.Connection) -> None:
           opened_at TEXT NOT NULL,
           closed_at TEXT,
           detail TEXT,
+          requested_mode TEXT,
+          measured_gap_ms INTEGER,
+          gap_source TEXT,
+          threshold_ms INTEGER,
+          over_threshold INTEGER,
+          over_threshold_policy TEXT,
+          resolution_reason TEXT,
           FOREIGN KEY(device_id) REFERENCES devices(id),
           FOREIGN KEY(source_id) REFERENCES sources(id)
         );
@@ -109,7 +117,39 @@ def init_schema(conn: sqlite3.Connection) -> None:
           default_mode TEXT NOT NULL DEFAULT '缓变',
           step_threshold_ms INTEGER NOT NULL DEFAULT 5000,
           slew_rate_ppm INTEGER NOT NULL DEFAULT 200,
-          stamp_follow TEXT NOT NULL DEFAULT '跟新钟'
+          stamp_follow TEXT NOT NULL DEFAULT '跟新钟',
+          over_threshold_policy TEXT NOT NULL DEFAULT '强制步进'
         );
         """
     )
+    _ensure_columns(conn)
+
+
+# 旧库就地补齐口径快照列；新库由 CREATE TABLE 直接带出。
+_TICKET_COLUMNS = (
+    ("requested_mode", "TEXT"),
+    ("measured_gap_ms", "INTEGER"),
+    ("gap_source", "TEXT"),
+    ("threshold_ms", "INTEGER"),
+    ("over_threshold", "INTEGER"),
+    ("over_threshold_policy", "TEXT"),
+    ("resolution_reason", "TEXT"),
+)
+
+
+def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
+    return {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+def _ensure_columns(conn: sqlite3.Connection) -> None:
+    if "ref_ms" not in _columns(conn, "devices"):
+        conn.execute("ALTER TABLE devices ADD COLUMN ref_ms INTEGER")
+    existing = _columns(conn, "sync_tickets")
+    for name, decl in _TICKET_COLUMNS:
+        if name not in existing:
+            conn.execute(f"ALTER TABLE sync_tickets ADD COLUMN {name} {decl}")
+    rule_cols = _columns(conn, "clock_rules")
+    if "over_threshold_policy" not in rule_cols:
+        conn.execute(
+            "ALTER TABLE clock_rules ADD COLUMN over_threshold_policy TEXT NOT NULL DEFAULT '强制步进'"
+        )
